@@ -31,8 +31,11 @@ dominic-portfolio/
 ├── index.html        # Main HTML shell loading React, Tailwind, fonts, and canvas
 ├── app.jsx           # Full React application logic, chatbot engine, and modals
 ├── styles.css        # Cyber-tech theme styles, animations, and @media print rules
+├── deploy-to-github.bat # 1-click automated GitHub Pages deployment script
 ├── server.ps1        # Native Windows PowerShell development HTTP server
 ├── run-dev.bat       # Double-click launcher to preview locally
+├── start-live-domain.bat # Launch Cloudflare public domain tunnel
+├── start-dominicblancaflor-domain.bat # Launch custom domain tunnel
 ├── README.md         # Documentation
 └── assets/
     └── dominic.jpg   # Dominic's profile photo
