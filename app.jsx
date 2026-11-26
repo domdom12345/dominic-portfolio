@@ -408,6 +408,7 @@ function App() {
   // Hologram Avatar Emotion & Interactive Dialogue States
   const [avatarEmotion, setAvatarEmotion] = useState('welcoming'); // 'welcoming', 'diagnosing', 'security', 'hardware', 'solving'
   const [dialogueText, setDialogueText] = useState("Hey there! I'm Dominic. Welcome to my interactive tech studio. How can I assist your setup today?");
+  const [showDialogue, setShowDialogue] = useState(true);
   const [usePhotoFallback, setUsePhotoFallback] = useState(false);
 
   const [chatMessages, setChatMessages] = useState([
@@ -445,6 +446,7 @@ function App() {
 
   // Change avatar emotion & dialogue
   const handleEmotionChange = (emotion) => {
+    setShowDialogue(true);
     setAvatarEmotion(emotion);
     if (emotion === 'welcoming') {
       setDialogueText("Hey there! I'm Dominic. Welcome to my interactive tech studio. How can I assist your setup today?");
@@ -459,11 +461,15 @@ function App() {
     }
   };
 
-  // Avatar click triggers dynamic dialogue
+  // Avatar click triggers dynamic dialogue or returns dialogue if closed
   const handleAvatarClick = () => {
-    const emotions = ['welcoming', 'diagnosing', 'security', 'hardware', 'solving'];
-    const nextEmotion = emotions[(emotions.indexOf(avatarEmotion) + 1) % emotions.length];
-    handleEmotionChange(nextEmotion);
+    if (!showDialogue) {
+      setShowDialogue(true);
+    } else {
+      const emotions = ['welcoming', 'diagnosing', 'security', 'hardware', 'solving'];
+      const nextEmotion = emotions[(emotions.indexOf(avatarEmotion) + 1) % emotions.length];
+      handleEmotionChange(nextEmotion);
+    }
   };
 
   const handleSendMessage = (e) => {
@@ -738,25 +744,58 @@ function App() {
               {/* Holographic Studio Stage Box */}
               <div className="holo-studio-stage w-full max-w-[420px] p-6 pt-10 pb-16 relative overflow-visible">
                 
-                {/* Floating Interactive Dialogue Speech Bubble */}
-                <div className="dialogue-speech-bubble">
-                  <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-cyan-500/20 text-[11px] font-mono">
-                    <span className="text-cyan-300 font-bold flex items-center space-x-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                      <span>DOMINIC // AI AVATAR</span>
-                    </span>
-                    <span className="text-violet-400 uppercase text-[10px] tracking-wider font-semibold">
-                      [{avatarEmotion}]
-                    </span>
+                {/* Floating Interactive Dialogue Speech Bubble (Can be closed with X, returned by clicking picture) */}
+                {showDialogue ? (
+                  <div className="dialogue-speech-bubble">
+                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-cyan-500/20 text-[11px] font-mono">
+                      <span className="text-cyan-300 font-bold flex items-center space-x-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>DOMINIC // AI AVATAR</span>
+                      </span>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-violet-400 uppercase text-[10px] tracking-wider font-semibold">
+                          [{avatarEmotion}]
+                        </span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowDialogue(false);
+                          }}
+                          title="Remove dialogue (Click picture to return)"
+                          className="w-5 h-5 flex items-center justify-center rounded-md bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700 transition text-xs font-bold"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-200 leading-relaxed font-sans">
+                      {dialogueText}
+                    </p>
+                    <div className="mt-2 pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                      <span>Click avatar to interact</span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowDialogue(false);
+                        }}
+                        className="text-cyan-400/80 hover:text-red-400 hover:underline transition"
+                      >
+                        [Remove ✕]
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-200 leading-relaxed font-sans">
-                    {dialogueText}
-                  </p>
-                  <div className="mt-2 pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span>Click avatar to interact</span>
-                    <span className="text-cyan-400">⚡ live telemetry</span>
+                ) : (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDialogue(true);
+                    }}
+                    className="absolute -top-3 right-0 z-30 bg-slate-900/95 border border-cyan-500/50 text-cyan-300 px-3 py-1.5 rounded-full text-[11px] font-mono shadow-xl cursor-pointer hover:bg-cyan-500/20 hover:scale-105 transition flex items-center space-x-1.5 animate-pulse"
+                    title="Click picture to return dialogue"
+                  >
+                    <span>💬 Click picture to return dialogue</span>
                   </div>
-                </div>
+                )}
 
                 {/* Floating Minimalist Telemetry Card: Top Left */}
                 <div className="floating-telemetry-card -top-3 -left-4 hidden sm:block">
@@ -784,7 +823,7 @@ function App() {
                 <div
                   onClick={handleAvatarClick}
                   className="holo-projection-card iridescent-border rounded-3xl p-3 mx-auto w-64 sm:w-72 cursor-pointer group"
-                  title="Click to interact with Dominic's avatar and cycle dialogue!"
+                  title={showDialogue ? "Click avatar to cycle dialogue and emotions!" : "Click picture to return dialogue!"}
                 >
                   {/* Holographic Scanline Laser Sweep */}
                   <div className="holo-scanline"></div>
