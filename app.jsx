@@ -773,15 +773,7 @@ function App() {
                     </p>
                     <div className="mt-2 pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
                       <span>Click avatar to interact</span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowDialogue(false);
-                        }}
-                        className="text-cyan-400/80 hover:text-red-400 hover:underline transition"
-                      >
-                        [Remove ✕]
-                      </button>
+                      <span className="text-cyan-400">⚡ live telemetry</span>
                     </div>
                   </div>
                 ) : (
