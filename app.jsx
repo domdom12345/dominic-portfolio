@@ -1,56 +1,5 @@
 const { useState, useEffect, useRef } = React;
 
-// --- Sound Synthesizer Utility (Web Audio API) ---
-class SoundManager {
-  constructor() {
-    this.ctx = null;
-    this.enabled = false;
-  }
-  init() {
-    if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
-    }
-  }
-  toggle() {
-    this.init();
-    this.enabled = !this.enabled;
-    if (this.enabled && this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
-    return this.enabled;
-  }
-  playBeep(freq = 440, type = 'sine', duration = 0.08, volume = 0.05) {
-    if (!this.enabled || !this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
-    } catch (e) {
-      console.warn('Audio play failed', e);
-    }
-  }
-  click() {
-    this.playBeep(600, 'triangle', 0.04, 0.03);
-  }
-  pop() {
-    this.playBeep(850, 'sine', 0.06, 0.04);
-  }
-  success() {
-    this.playBeep(520, 'sine', 0.08, 0.04);
-    setTimeout(() => this.playBeep(780, 'sine', 0.12, 0.05), 80);
-  }
-}
-
-const sounds = new SoundManager();
-
 // --- SVG Icons (Self-Contained & Crisp) ---
 const Icons = {
   Terminal: () => (
@@ -67,6 +16,11 @@ const Icons = {
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+  ),
+  Shield: () => (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
     </svg>
   ),
   Code: () => (
@@ -120,15 +74,6 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
     </svg>
   ),
-  Volume: ({ enabled }) => (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      {enabled ? (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-      ) : (
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-      )}
-    </svg>
-  ),
   Send: () => (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
@@ -139,9 +84,9 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
     </svg>
   ),
-  Download: () => (
+  AlertTriangle: () => (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
     </svg>
   )
 };
@@ -157,6 +102,7 @@ const PROFILE = {
   email: "dominicblancaflor5@gmail.com",
   facebook: "Dominic M. Blancaflor",
   instagram: "@dominicblancaflor",
+  avatar: "assets/avatar.jpg",
   photo: "assets/dominic.jpg",
   summary:
     "Computer Science student with experience in software troubleshooting, web application testing, and end-user assistance. Adept at diagnosing software bugs, resolving system configuration issues, and communicating complex technical solutions to non-technical users. Dedicated to delivering fast, efficient, and reliable IT support.",
@@ -231,81 +177,244 @@ const PROFILE = {
   ]
 };
 
-// --- AI Chatbot Knowledge Base & Matcher ---
-function getChatbotResponse(input) {
+// --- Specialized AI Chatbot Engine ---
+// Implements the user's exact specification:
+// 1. Patient IT Technical Support Specialist (5-step process)
+// 2. Cybersecurity & Malware Removal Assistant (containment, safe tools, hygiene)
+// 3. Computer Hardware Diagnostic Technician (elimination, thermal, safety, escalation)
+function getChatbotResponse(input, mode = 'auto') {
   const query = input.toLowerCase().trim();
 
-  // Greetings
-  if (/^(hi|hello|hey|greetings|sup|yo|kumusta|magandang araw)\b/.test(query)) {
-    return "Hello! I am Dominic's AI assistant. How can I help you today? You can ask about Dominic's skills, education at STI College Lucena, troubleshooting experience, or get his contact info!";
+  // Mode Auto-Detection
+  const isMalware = query.includes('virus') || query.includes('malware') || query.includes('ransomware') ||
+    query.includes('hacked') || query.includes('pop-up') || query.includes('hijack') || query.includes('spyware') ||
+    query.includes('trojan') || query.includes('phishing');
+
+  const isHardware = query.includes('hardware') || query.includes('ram') || query.includes('gpu') ||
+    query.includes('motherboard') || query.includes('fan') || query.includes('overheat') || query.includes('beep') ||
+    query.includes('power supply') || query.includes('psu') || query.includes('black screen') || query.includes('won\'t turn on') ||
+    query.includes('battery') || query.includes('cable') || query.includes('thermal');
+
+  const isProfile = query.includes('who is dominic') || query.includes('dominic') || query.includes('background') ||
+    query.includes('education') || query.includes('sti') || query.includes('maryhill') || query.includes('contact') ||
+    query.includes('email') || query.includes('phone') || query.includes('birthday') || query.includes('age');
+
+  // --- 1. CYBERSECURITY & MALWARE REMOVAL ASSISTANT ---
+  if (mode === 'security' || (mode === 'auto' && isMalware)) {
+    // Suspected active infection or ransomware
+    if (query.includes('ransom') || query.includes('locked') || query.includes('extort') || query.includes('files encrypted') || query.includes('pop-up') || query.includes('infected')) {
+      return `🛡️ [Cybersecurity & Malware Removal Assistant]
+
+⚠️ IMMEDIATE CONTAINMENT STEP:
+Please disconnect your computer from the internet right now. Unplug the Ethernet network cable and toggle off your Wi-Fi immediately. This halts active data exfiltration and prevents ransomware or trojans from spreading across your local network.
+
+Step 1: Inspect Symptoms in Isolation
+While disconnected, let's take note:
+• Are you seeing persistent ransom notes, unexpected file extensions, or relentless browser pop-ups?
+• Does your Task Manager (Ctrl + Shift + Esc) show unfamiliar programs running with high CPU consumption?
+
+Step 2: Safe Tools Only
+• Do NOT install unverified third-party "PC cleaners" or "Driver fixers" — many are rogue adware themselves.
+• If on Windows, boot into Safe Mode with Networking only if needed, and run a Full Scan using built-in Microsoft Defender or a clean copy of Malwarebytes Free.
+• If on macOS, run a scan with reputable tools while relying on built-in XProtect.
+
+Post-Cleanup Hygiene:
+Once the threat is purged, use a separate, known-clean device (like your phone) to update all master passwords and enable Two-Factor Authentication (2FA) on your primary accounts.
+
+Did you disconnect from Wi-Fi/Ethernet, and what operating system (Windows, macOS, Linux) are you currently using so I can guide your scan?`;
+    }
+
+    return `🛡️ [Cybersecurity & Malware Removal Assistant]
+
+I'm ready to help you isolate and neutralize security threats.
+
+To protect your system safely:
+1. Immediate Containment Check: If you suspect active spyware, browser hijackers, or malware, toggle off your Wi-Fi or unplug your Ethernet cable first to cut off unauthorized network traffic.
+2. Verified Tools Only: We will only use trusted security utilities (built-in Windows Defender, Malwarebytes, or macOS XProtect).
+3. Symptom Clarification: Are you experiencing relentless browser redirects, disabled antivirus warnings, or suspicious background processes at startup?
+
+What exact symptoms or error messages are appearing on your screen?`;
   }
 
-  // Who is Dominic / Background
-  if (query.includes("who is") || query.includes("about") || query.includes("background") || query.includes("introduce") || query.includes("tell me about dominic")) {
-    return `Dominic M. Blancaflor is a dedicated Computer Science student (born May 20, 2004) studying at STI College Lucena. He specializes in software troubleshooting, web application testing, and end-user IT support. He is passionate about diagnosing bugs, resolving system configuration issues, and communicating solutions clearly to users.`;
+  // --- 2. COMPUTER HARDWARE DIAGNOSTIC TECHNICIAN ---
+  if (mode === 'hardware' || (mode === 'auto' && isHardware)) {
+    // Battery / Physical Damage / Liquid
+    if (query.includes('bulg') || query.includes('swollen') || query.includes('smoke') || query.includes('burnt') || query.includes('spill') || query.includes('liquid') || query.includes('water')) {
+      return `⚙️ [Hardware Diagnostic Technician]
+
+⚠️ CRITICAL SAFETY ESCALATION:
+Please STOP immediately and power down the machine. If you notice a swollen battery (trackpad pushing up, casing bulging), a burning smell, or a liquid spill:
+• Immediately unplug the power adapter. Do NOT attempt to charge or power it on.
+• Swollen lithium-ion batteries and liquid-contact motherboards pose a fire hazard and cannot be resolved with software.
+• Safely transport the device to a certified repair technician or manufacturer service center.
+
+Safety first always! Is the device currently powered off and unplugged from the wall?`;
+    }
+
+    // Opening case / physical inspection
+    if (query.includes('open') || query.includes('ram') || query.includes('case') || query.includes('dust') || query.includes('clean') || query.includes('fan') || query.includes('gpu')) {
+      return `⚙️ [Hardware Diagnostic Technician]
+
+I understand how stressful hardware faults can be, especially when fans are loud or displays fail to show a picture.
+
+⚠️ HARDWARE SAFETY WARNING:
+Before opening a desktop computer case or touching any internal components:
+1. Shut down the PC completely and UNPLUG the power cable from the wall outlet.
+2. Press and hold the power button for 10 seconds to discharge residual capacitors.
+3. Touch an unpainted metal surface of the computer chassis (or wear an anti-static wrist strap) to ground yourself against electrostatic discharge (ESD).
+
+Step 1: Power of Elimination
+• Disconnect all non-essential external peripherals (flash drives, webcams, extra monitors, external hard drives). Keep only power, one monitor, keyboard, and mouse.
+• If the fan is screaming: inspect the air intake vents for heavy dust buildup preventing airflow.
+
+Step 2: Inspect Indicators
+• When powered on, do you hear any motherboard beep codes (e.g., 3 short beeps for RAM failure) or see diagnostic LED lights on the motherboard?
+
+Did you unplug non-essential peripherals, and what happened when you pressed the power button?`;
+    }
+
+    return `⚙️ [Hardware Diagnostic Technician]
+
+I hear you — hardware issues can be deeply frustrating when a machine won't cooperate.
+
+Let's use the Power of Elimination to pinpoint the culprit:
+1. External Isolation: Unplug all non-essential USB dongles, external drives, and adapters.
+2. Thermal & Physical Check: Do you hear fan clicking, buzzing, or whining? Has the PC been exposed to excessive dust or heat recently?
+3. Power Indicators: Does the power LED illuminate, and do the internal fans spin for a moment before shutting off?
+
+⚠️ Note: Never open your PC case without disconnecting wall power and grounding yourself.
+
+Are you working on a Desktop or Laptop, and what exact behavior occurs when you press the power button?`;
   }
 
-  // Age / Birthday
-  if (query.includes("birthday") || query.includes("birthdate") || query.includes("age") || query.includes("born") || query.includes("old")) {
-    return `Dominic was born on May 20, 2004. He is currently 22 years old and is completing his Computer Science degree at STI College Lucena.`;
+  // --- 3. DOMINIC'S PORTFOLIO & BACKGROUND ---
+  if (isProfile) {
+    if (query.includes('education') || query.includes('study') || query.includes('school') || query.includes('college')) {
+      return `🎓 Dominic M. Blancaflor's Education:
+1. STI College Lucena: 1st Year to 4th Year College — Bachelor of Science in Computer Science (Currently senior student).
+2. Maryhill College: Elementary, High School, and Senior High School.
+
+Dominic combines formal Computer Science fundamentals with hands-on IT troubleshooting and web UI engineering!`;
+    }
+
+    if (query.includes('contact') || query.includes('email') || query.includes('phone') || query.includes('hire') || query.includes('message')) {
+      return `📬 You can contact Dominic M. Blancaflor directly:
+• Email: dominicblancaflor5@gmail.com (You can also use the "Send Message" form on this page!)
+• Phone: 09602081080
+• Social: Dominic M. Blancaflor (Facebook & Instagram)
+• Location: Lucena City, Quezon, Philippines
+
+Dominic is actively seeking IT Technical Support, QA Web Testing, and Junior Web Developer opportunities!`;
+    }
+
+    return `👋 Dominic M. Blancaflor is a dedicated Computer Science student (born May 20, 2004, 22 years old) studying at STI College Lucena. He has extensive practical experience in software troubleshooting, end-user assistance, web application testing, and modern HTML/CSS UI design. 
+
+He created this interactive studio to showcase both his web engineering skills and his patient, diagnostic IT support capabilities!`;
   }
 
-  // Skills
-  if (query.includes("skill") || query.includes("tech stack") || query.includes("what can he do") || query.includes("technologies") || query.includes("troubleshoot")) {
-    return `Dominic's primary skills include:\n• Simple Troubleshooting & System Diagnostics (Hardware/Software)\n• HTML/CSS for Modern UI Design (Responsive, Semantic, Tailwind CSS)\n• Web Application Testing & QA (Bug reproduction, UX verification)\n• System Configuration & Windows Maintenance\n• End-User Assistance & Patient Technical Communication\n• Network Basics (DNS, IP configuration, connectivity testing).`;
+  // --- 4. GENERAL PATIENT IT TECHNICAL SUPPORT SPECIALIST (5-Step Process) ---
+  // Steps: 1. Acknowledge & Clarify -> 2. Step-by-Step -> 3. Plain Language -> 4. Safety First -> 5. Verify
+
+  // Slow PC / Freezing
+  if (query.includes('slow') || query.includes('freeze') || query.includes('lag') || query.includes('hanging')) {
+    return `🛠️ [IT Technical Support Specialist]
+
+1. Acknowledge & Clarify:
+I completely understand how annoying it is when your computer grinds to a halt while you're trying to get work done. To tailor the best fix, which operating system are you on (Windows 10, Windows 11, or macOS)?
+
+2. Step-by-Step Troubleshooting (Safe First Step):
+Let's check what's hogging your system resources:
+• Press Ctrl + Shift + Esc on your keyboard to open Task Manager (or Activity Monitor on Mac).
+• Look at the "CPU" and "Memory" columns. Is any single program consuming 90% to 100%?
+
+3. Plain Language:
+"CPU" is your computer's brain, and "Memory" (RAM) is its short-term scratchpad. When an app maxes them out, the whole computer feels sluggish.
+
+4. Safety First:
+We won't delete any files yet! If you see a frozen program (like a web browser with 50 tabs), click on it and select "End Task". Make sure to save any open work in other apps first.
+
+5. Verify:
+Did Task Manager reveal a specific program taking up high CPU or memory, or does the slowdown happen even right after a fresh reboot?`;
   }
 
-  // Education / Schools
-  if (query.includes("education") || query.includes("school") || query.includes("college") || query.includes("sti") || query.includes("maryhill") || query.includes("study") || query.includes("degree")) {
-    return `Dominic's Educational Background:\n1. STI College Lucena: 1st Year to 4th Year College — Bachelor of Science in Computer Science.\n2. Maryhill College: Elementary, High School, and Senior High School education.`;
+  // Blue Screen / BSOD / Crash
+  if (query.includes('blue screen') || query.includes('bsod') || query.includes('crash') || query.includes('restart unexpectedly')) {
+    return `🛠️ [IT Technical Support Specialist]
+
+1. Acknowledge & Clarify:
+A Blue Screen (BSOD) is startling, and I know it feels scary when your screen suddenly turns blue and restarts. Did this start after a recent Windows update, or while playing a game or launching a specific software?
+
+2. Step-by-Step Troubleshooting:
+Let's start with the safest, non-invasive check:
+• Note down the "Stop Code" listed at the bottom of the blue screen (for example: CRITICAL_PROCESS_DIED or MEMORY_MANAGEMENT).
+• If Windows still boots up, restart into Safe Mode by holding down the Shift key while clicking "Restart" in the Start Menu.
+
+3. Plain Language:
+"Safe Mode" starts Windows with only the bare minimum files and drivers (the software translators that let Windows talk to your hardware), helping us confirm if third-party software is causing the crash.
+
+4. Safety First:
+Always back up your critical documents to a USB drive or cloud storage before running system repair commands.
+
+5. Verify:
+Were you able to see a specific Stop Code on the blue screen, and can Windows currently reach your desktop?`;
   }
 
-  // Contact details
-  if (query.includes("contact") || query.includes("phone") || query.includes("email") || query.includes("hire") || query.includes("facebook") || query.includes("instagram") || query.includes("reach") || query.includes("call")) {
-    return `You can reach Dominic directly via:\n• Phone: 09602081080\n• Email: dominicblancaflor5@gmail.com\n• Facebook: Dominic M. Blancaflor\n• Instagram: Dominic M. Blancaflor\nHe is actively open to IT support, QA testing, and web UI roles!`;
+  // Wi-Fi / Internet issues
+  if (query.includes('wifi') || query.includes('internet') || query.includes('network') || query.includes('dns') || query.includes('connection')) {
+    return `🛠️ [IT Technical Support Specialist]
+
+1. Acknowledge & Clarify:
+Losing internet connectivity right when you need it is incredibly frustrating! Let me help you get reconnected. Are your other devices (like your phone) able to connect to the same Wi-Fi, or is the entire house offline?
+
+2. Step-by-Step Troubleshooting:
+Let's try the safest and most reliable first fix:
+• Step A: Turn off your computer's Wi-Fi toggle, wait 10 seconds, and turn it back on.
+• Step B: If other devices also lack internet, unplug your home Wi-Fi router's power cable for 30 seconds, plug it back in, and wait 2 minutes for the lights to turn solid green.
+
+3. Plain Language:
+Routers have mini computers inside with their own temporary memory (cache). Restarting clears out stale connection tables that often cause temporary lockouts.
+
+4. Safety First:
+Do NOT press the tiny "Reset" pinhole button on your router — that erases your Wi-Fi name and password! Simply unplug the power cord.
+
+5. Verify:
+Did your computer re-acquire an IP address, or does it still say "Connected, no internet"?`;
   }
 
-  // Troubleshooting methodology / Questions
-  if (query.includes("how do you troubleshoot") || query.includes("troubleshooting process") || query.includes("fix") || query.includes("diagnose")) {
-    return `Dominic's 4-Step Troubleshooting Framework:\n1. Triage & Replicate: Listen to the user, gather symptoms, and reproduce the issue under controlled conditions.\n2. Isolate Root Cause: Inspect Event Viewer, DevTools console, network status, or config files.\n3. Implement Targeted Fix: Apply configuration patch, fix CSS layout, or reset corrupted state with minimal disruption.\n4. Validate & Document: Verify with the user that the solution is 100% working, and document prevention tips.`;
-  }
+  // Default Warm Acknowledge & Clarify Framework
+  return `🛠️ [IT Technical Support Specialist]
 
-  // Web design / HTML CSS
-  if (query.includes("html") || query.includes("css") || query.includes("ui") || query.includes("web design") || query.includes("tailwind")) {
-    return `Dominic uses HTML5 and modern CSS (including Tailwind CSS) to build clean, responsive, and accessible user interfaces. He emphasizes mobile-first design, fluid layouts, visual hierarchy, and cross-browser consistency.`;
-  }
+1. Acknowledge & Clarify:
+I understand that dealing with technical glitches can be overwhelming. I'm here to walk you through it step-by-step with clear, jargon-free instructions. 
 
-  // General CS question: DNS
-  if (query.includes("dns") || query.includes("ip address")) {
-    return `In Computer Science, an IP address is a numerical label identifying a device on a network, while DNS (Domain Name System) acts as the 'phonebook of the Internet', translating human-readable names (like example.com) into numerical IP addresses (like 192.0.2.1). When web pages fail to load, running 'ipconfig /flushdns' or checking DNS servers is one of Dominic's common troubleshooting steps!`;
-  }
+To help us narrow this down:
+• What operating system is your computer running (Windows 11, Windows 10, macOS, or Linux)?
+• What is the exact error message or symptom occurring on your screen?
 
-  // General CS question: 404 vs 500
-  if (query.includes("404") || query.includes("500") || query.includes("http error")) {
-    return `HTTP 404 is a 'Client-Side Error' meaning the requested resource could not be found on the server (often broken link or typo). HTTP 500 is a 'Server-Side Internal Error' indicating the server encountered an unexpected condition that prevented it from fulfilling the request (such as a database timeout or unhandled code exception).`;
-  }
+2. Our Approach:
+We will take this one simple step at a time, starting with the safest solutions first before touching any advanced settings.
 
-  // Why Hire Dominic
-  if (query.includes("why hire") || query.includes("why choose") || query.includes("strengths") || query.includes("value")) {
-    return `Why hire Dominic M. Blancaflor?\n1. Strong diagnostic mindset: He doesn't guess; he traces bugs systematically.\n2. Bridge between tech and users: Can explain complex technical fixes in simple, reassuring language.\n3. Versatile skill mix: Combines hands-on IT troubleshooting with modern HTML/CSS UI design and QA testing.\n4. Reliable work ethic: Senior CS student at STI College Lucena with a fast, dedicated response time.`;
-  }
-
-  // Default Fallback
-  return `Thank you for your question! As Dominic's AI assistant, I can share information about Dominic M. Blancaflor's qualifications, education at STI College Lucena & Maryhill College, IT troubleshooting skills, HTML/CSS UI design, or contact details (Phone: 09602081080 | dominicblancaflor5@gmail.com). What would you like to know?`;
+What happened right before the problem started?`;
 }
 
 // --- Main App Component ---
 function App() {
-  const [soundEnabled, setSoundEnabled] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [activeSkillTab, setActiveSkillTab] = useState('all');
   const [selectedCase, setSelectedCase] = useState(PROFILE.troubleshootingCases[0].id);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatMode, setChatMode] = useState('auto'); // 'auto', 'support', 'security', 'hardware', 'profile'
+  
+  // Hologram Avatar Emotion & Interactive Dialogue States
+  const [avatarEmotion, setAvatarEmotion] = useState('welcoming'); // 'welcoming', 'diagnosing', 'security', 'hardware', 'solving'
+  const [dialogueText, setDialogueText] = useState("Hey there! I'm Dominic. Welcome to my interactive tech studio. How can I assist your setup today?");
+  const [usePhotoFallback, setUsePhotoFallback] = useState(false);
+
   const [chatMessages, setChatMessages] = useState([
     {
       id: 1,
       sender: 'bot',
-      text: "👋 Hi! I'm Dominic's AI Portfolio Assistant. Ask me anything about Dominic's IT troubleshooting experience, HTML/CSS design, education at STI College & Maryhill College, or how to contact him!",
+      text: "👋 Hello! I am Dominic's IT Technical Support, Cybersecurity, and Hardware Diagnostic Assistant.\n\nWhether you're facing a sluggish PC, suspecting malware, troubleshooting hardware beep codes, or inquiring about Dominic's Computer Science background at STI College Lucena — I'm here to help step-by-step in plain language!\n\nWhat can I assist you with today?",
       time: 'Just now'
     }
   ]);
@@ -326,27 +435,41 @@ function App() {
 
   const triggerToast = (msg) => {
     setToastMessage(msg);
-    sounds.pop();
-    setTimeout(() => setToastMessage(''), 3000);
-  };
-
-  const handleSoundToggle = () => {
-    const next = sounds.toggle();
-    setSoundEnabled(next);
-    triggerToast(next ? "Sound Effects: ON" : "Sound Effects: MUTED");
+    setTimeout(() => setToastMessage(''), 3500);
   };
 
   const copyToClipboard = (text, label) => {
     navigator.clipboard.writeText(text);
     triggerToast(`Copied ${label} to clipboard!`);
-    sounds.click();
+  };
+
+  // Change avatar emotion & dialogue
+  const handleEmotionChange = (emotion) => {
+    setAvatarEmotion(emotion);
+    if (emotion === 'welcoming') {
+      setDialogueText("Hey there! I'm Dominic. Welcome to my interactive tech studio. How can I assist your setup today?");
+    } else if (emotion === 'diagnosing') {
+      setDialogueText("Running system diagnostics... analyzing network packets, error logs, and CPU utilization. All systems nominal! 🧐");
+    } else if (emotion === 'security') {
+      setDialogueText("🛡️ Cybersecurity Alert: If you suspect ransomware or a trojan, isolate your machine and disconnect Wi-Fi immediately!");
+    } else if (emotion === 'hardware') {
+      setDialogueText("⚙️ Hardware Safety Check: Always unplug the power cable and ground yourself before opening any computer case!");
+    } else if (emotion === 'solving') {
+      setDialogueText("💡 Got a tricky computer bug or broken UI? Let's troubleshoot it one simple, safe step at a time!");
+    }
+  };
+
+  // Avatar click triggers dynamic dialogue
+  const handleAvatarClick = () => {
+    const emotions = ['welcoming', 'diagnosing', 'security', 'hardware', 'solving'];
+    const nextEmotion = emotions[(emotions.indexOf(avatarEmotion) + 1) % emotions.length];
+    handleEmotionChange(nextEmotion);
   };
 
   const handleSendMessage = (e) => {
     if (e) e.preventDefault();
     if (!chatInput.trim()) return;
 
-    sounds.click();
     const userMsg = {
       id: Date.now(),
       sender: 'user',
@@ -360,7 +483,7 @@ function App() {
     setIsTyping(true);
 
     setTimeout(() => {
-      const replyText = getChatbotResponse(prompt);
+      const replyText = getChatbotResponse(prompt, chatMode);
       setIsTyping(false);
       setChatMessages((prev) => [
         ...prev,
@@ -371,12 +494,11 @@ function App() {
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
-      sounds.pop();
-    }, 600);
+    }, 550);
   };
 
-  const handlePromptChipClick = (promptText) => {
-    sounds.click();
+  const handlePromptChipClick = (promptText, autoMode = null) => {
+    if (autoMode) setChatMode(autoMode);
     setChatInput(promptText);
     setTimeout(() => {
       const userMsg = {
@@ -388,7 +510,7 @@ function App() {
       setChatMessages((prev) => [...prev, userMsg]);
       setIsTyping(true);
       setTimeout(() => {
-        const replyText = getChatbotResponse(promptText);
+        const replyText = getChatbotResponse(promptText, autoMode || chatMode);
         setIsTyping(false);
         setChatMessages((prev) => [
           ...prev,
@@ -399,25 +521,39 @@ function App() {
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }
         ]);
-        sounds.pop();
       }, 500);
     }, 50);
   };
 
   const handlePrint = () => {
-    sounds.click();
     window.print();
   };
 
+  // Contact form submission via Gmail / mailto
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    sounds.success();
+    const recipient = "dominicblancaflor5@gmail.com";
+    const subject = encodeURIComponent(`[Portfolio Message] ${contactForm.subject || 'Inquiry from Portfolio Visitor'}`);
+    const bodyContent = encodeURIComponent(
+      `Hi Dominic,\n\nName: ${contactForm.name}\nEmail: ${contactForm.email}\n\nMessage:\n${contactForm.message}\n\n---\nSent from Dominic M. Blancaflor Portfolio Website`
+    );
+    
+    // Open user's email client directly targeted to dominicblancaflor5@gmail.com
+    window.location.href = `mailto:${recipient}?subject=${subject}&body=${bodyContent}`;
+    
     setFormSent(true);
-    triggerToast("Message sent to Dominic! Thank you.");
-    setTimeout(() => {
-      setContactForm({ name: '', email: '', subject: '', message: '' });
-      setFormSent(false);
-    }, 4000);
+    triggerToast("Opening your email client to send to dominicblancaflor5@gmail.com!");
+  };
+
+  const openInGmailWeb = () => {
+    const recipient = "dominicblancaflor5@gmail.com";
+    const subject = encodeURIComponent(contactForm.subject || 'IT Support / Web Design Opportunity');
+    const bodyContent = encodeURIComponent(
+      `Hi Dominic,\n\nName: ${contactForm.name || '[Your Name]'}\nEmail: ${contactForm.email || '[Your Email]'}\n\nMessage:\n${contactForm.message || '[Type your message here]'}`
+    );
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${recipient}&su=${subject}&body=${bodyContent}`;
+    window.open(gmailUrl, '_blank');
+    triggerToast("Opened Gmail Web with drafted message to Dominic!");
   };
 
   const filteredSkills = activeSkillTab === 'all'
@@ -443,8 +579,8 @@ function App() {
           
           {/* Brand Logo & Status */}
           <div className="flex items-center space-x-4">
-            <a href="#" className="flex items-center space-x-3 group" onClick={() => sounds.click()}>
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 p-[1.5px] shadow-[0_0_15px_rgba(0,242,254,0.3)]">
+            <a href="#" className="flex items-center space-x-3 group">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-violet-500 to-blue-600 p-[1.5px] shadow-[0_0_15px_rgba(0,242,254,0.3)]">
                 <div className="w-full h-full bg-[#070b14] rounded-[10px] flex items-center justify-center font-mono font-bold text-cyan-400 group-hover:text-white transition">
                   DB
                 </div>
@@ -463,30 +599,18 @@ function App() {
 
           {/* Desktop Nav Links */}
           <div className="hidden md:flex items-center space-x-8 text-sm font-medium">
-            <a href="#about" onClick={() => sounds.click()} className="text-slate-300 hover:text-cyan-400 transition">About</a>
-            <a href="#skills" onClick={() => sounds.click()} className="text-slate-300 hover:text-cyan-400 transition">Skills</a>
-            <a href="#lab" onClick={() => sounds.click()} className="text-slate-300 hover:text-cyan-400 transition">IT Troubleshooting Lab</a>
-            <a href="#education" onClick={() => sounds.click()} className="text-slate-300 hover:text-cyan-400 transition">Education</a>
-            <a href="#contact" onClick={() => sounds.click()} className="text-slate-300 hover:text-cyan-400 transition">Contact</a>
+            <a href="#about" className="text-slate-300 hover:text-cyan-400 transition">About</a>
+            <a href="#skills" className="text-slate-300 hover:text-cyan-400 transition">Skills</a>
+            <a href="#lab" className="text-slate-300 hover:text-cyan-400 transition">IT Troubleshooting Lab</a>
+            <a href="#education" className="text-slate-300 hover:text-cyan-400 transition">Education</a>
+            <a href="#contact" className="text-slate-300 hover:text-cyan-400 transition">Contact</a>
           </div>
 
           {/* Nav Quick Actions */}
           <div className="flex items-center space-x-3">
-            {/* Audio Toggle */}
-            <button
-              onClick={handleSoundToggle}
-              title={soundEnabled ? "Mute Sound Effects" : "Enable Sound Effects"}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-cyan-400 border border-slate-700 transition"
-            >
-              <Icons.Volume enabled={soundEnabled} />
-            </button>
-
             {/* Print / PDF Resume Button */}
             <button
-              onClick={() => {
-                sounds.click();
-                setShowPrintModal(true);
-              }}
+              onClick={() => setShowPrintModal(true)}
               className="hidden sm:flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-slate-800/90 hover:bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 hover:border-cyan-400 transition text-sm font-medium"
             >
               <Icons.Printer />
@@ -495,14 +619,11 @@ function App() {
 
             {/* AI Chatbot Trigger Pill */}
             <button
-              onClick={() => {
-                sounds.click();
-                setChatOpen(!chatOpen);
-              }}
-              className="relative flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-semibold shadow-[0_0_20px_rgba(0,242,254,0.3)] transition transform active:scale-95 text-sm"
+              onClick={() => setChatOpen(!chatOpen)}
+              className="relative flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-400 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-slate-950 font-semibold shadow-[0_0_20px_rgba(0,242,254,0.3)] transition transform active:scale-95 text-sm"
             >
               <Icons.Bot />
-              <span className="hidden sm:inline">Ask AI Assistant</span>
+              <span className="hidden sm:inline">Ask AI IT Specialist</span>
               <span className="sm:hidden">AI</span>
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -513,8 +634,8 @@ function App() {
         </div>
       </nav>
 
-      {/* --- HERO SECTION --- */}
-      <section className="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden">
+      {/* --- HERO SECTION WITH HOLOGRAPHIC STUDIO SHOWCASE --- */}
+      <section className="relative pt-10 pb-20 md:pt-16 md:pb-32 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
@@ -529,7 +650,7 @@ function App() {
 
               {/* Headline */}
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-                Hi, I'm <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 bg-clip-text text-transparent glow-text-cyan">Dominic M. Blancaflor</span>
+                Hi, I'm <span className="bg-gradient-to-r from-cyan-400 via-violet-300 to-blue-500 bg-clip-text text-transparent glow-text-cyan">Dominic M. Blancaflor</span>
               </h1>
 
               {/* Subtitle / Role */}
@@ -552,34 +673,28 @@ function App() {
                   <Icons.Code />
                   <span>HTML/CSS UI Design</span>
                 </span>
+                <span className="px-3 py-1 rounded-lg bg-slate-800/80 border border-violet-500/20 text-violet-300 text-xs font-mono flex items-center space-x-1.5">
+                  <Icons.Shield />
+                  <span>Malware Isolation</span>
+                </span>
                 <span className="px-3 py-1 rounded-lg bg-slate-800/80 border border-blue-500/20 text-blue-300 text-xs font-mono flex items-center space-x-1.5">
                   <Icons.Cpu />
-                  <span>Web App Testing & QA</span>
-                </span>
-                <span className="px-3 py-1 rounded-lg bg-slate-800/80 border border-purple-500/20 text-purple-300 text-xs font-mono flex items-center space-x-1.5">
-                  <Icons.GraduationCap />
-                  <span>STI College Lucena</span>
+                  <span>Hardware Diagnostics</span>
                 </span>
               </div>
 
               {/* Call to Actions */}
               <div className="flex flex-wrap items-center gap-4 pt-4">
                 <button
-                  onClick={() => {
-                    sounds.pop();
-                    setChatOpen(true);
-                  }}
-                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold shadow-[0_0_25px_rgba(0,242,254,0.35)] flex items-center space-x-2.5 transition transform active:scale-95"
+                  onClick={() => setChatOpen(true)}
+                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-400 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-slate-950 font-bold shadow-[0_0_25px_rgba(0,242,254,0.35)] flex items-center space-x-2.5 transition transform active:scale-95"
                 >
                   <Icons.Bot />
-                  <span>Chat with My AI Assistant</span>
+                  <span>Ask AI Technical Specialist</span>
                 </button>
 
                 <button
-                  onClick={() => {
-                    sounds.click();
-                    setShowPrintModal(true);
-                  }}
+                  onClick={() => setShowPrintModal(true)}
                   className="px-6 py-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:border-cyan-400 font-semibold flex items-center space-x-2.5 transition"
                 >
                   <Icons.Printer />
@@ -588,7 +703,6 @@ function App() {
 
                 <a
                   href="#contact"
-                  onClick={() => sounds.click()}
                   className="px-5 py-3.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/50 font-medium transition text-sm flex items-center space-x-1.5"
                 >
                   <span>Contact Me</span>
@@ -618,68 +732,132 @@ function App() {
 
             </div>
 
-            {/* Right Photo & Tech Frame */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-72 sm:w-88 md:w-96 max-w-full">
+            {/* Right: Futuristic Holographic Studio Showcase */}
+            <div className="lg:col-span-5 flex flex-col items-center justify-center">
+              
+              {/* Holographic Studio Stage Box */}
+              <div className="holo-studio-stage w-full max-w-[420px] p-6 pt-10 pb-16 relative overflow-visible">
                 
-                {/* Outer Rotating Radar Ring */}
-                <div className="absolute -inset-4 rounded-3xl border border-cyan-500/20 pointer-events-none animate-pulse"></div>
-                <div className="absolute -inset-8 rounded-3xl border border-dashed border-cyan-500/10 pointer-events-none"></div>
+                {/* Floating Interactive Dialogue Speech Bubble */}
+                <div className="dialogue-speech-bubble">
+                  <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-cyan-500/20 text-[11px] font-mono">
+                    <span className="text-cyan-300 font-bold flex items-center space-x-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                      <span>DOMINIC // AI AVATAR</span>
+                    </span>
+                    <span className="text-violet-400 uppercase text-[10px] tracking-wider font-semibold">
+                      [{avatarEmotion}]
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed font-sans">
+                    {dialogueText}
+                  </p>
+                  <div className="mt-2 pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>Click avatar to interact</span>
+                    <span className="text-cyan-400">⚡ live telemetry</span>
+                  </div>
+                </div>
 
-                {/* Cyber Card Container */}
-                <div className="relative rounded-2xl overflow-hidden p-1.5 bg-gradient-to-b from-cyan-500/40 via-blue-600/20 to-transparent shadow-[0_0_40px_rgba(0,242,254,0.2)]">
-                  
-                  {/* Photo Frame */}
-                  <div className="relative rounded-xl overflow-hidden bg-slate-950 aspect-[4/5] group">
+                {/* Floating Minimalist Telemetry Card: Top Left */}
+                <div className="floating-telemetry-card -top-3 -left-4 hidden sm:block">
+                  <div className="text-slate-400 text-[10px]">DIAGNOSTIC CORE</div>
+                  <div className="text-cyan-300 font-bold flex items-center space-x-1 mt-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <span>ONLINE // 12ms</span>
+                  </div>
+                </div>
+
+                {/* Floating Minimalist Telemetry Card: Bottom Right */}
+                <div className="floating-telemetry-card -bottom-4 -right-2 hidden sm:block">
+                  <div className="text-slate-400 text-[10px]">SECURITY SHIELD</div>
+                  <div className="text-emerald-400 font-bold flex items-center space-x-1 mt-0.5">
+                    <Icons.Check />
+                    <span>ZERO THREATS</span>
+                  </div>
+                </div>
+
+                {/* Hologram Stage Lighting Emitter Beams */}
+                <div className="holo-emitter-ring"></div>
+                <div className="holo-emitter-ring-inner"></div>
+
+                {/* Central Floating Hologram Projection Card */}
+                <div
+                  onClick={handleAvatarClick}
+                  className="holo-projection-card iridescent-border rounded-3xl p-3 mx-auto w-64 sm:w-72 cursor-pointer group"
+                  title="Click to interact with Dominic's avatar and cycle dialogue!"
+                >
+                  {/* Holographic Scanline Laser Sweep */}
+                  <div className="holo-scanline"></div>
+
+                  {/* Inner Frame */}
+                  <div className="relative rounded-2xl overflow-hidden aspect-square bg-slate-950/80">
                     <img
-                      src={PROFILE.photo}
+                      src={usePhotoFallback ? PROFILE.photo : PROFILE.avatar}
                       alt="Dominic M. Blancaflor"
-                      className="w-full h-full object-cover object-center filter contrast-105 group-hover:scale-105 transition duration-700 ease-out"
+                      className="w-full h-full object-cover object-center filter contrast-105 group-hover:scale-105 transition duration-500 ease-out"
                     />
 
-                    {/* Tech HUD Overlays */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-transparent to-transparent opacity-80"></div>
+                    {/* Translucent Iridescent Holographic Overlays */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#070b14]/90 via-transparent to-cyan-500/10 pointer-events-none"></div>
+                    <div className="absolute inset-0 bg-gradient-to-tr from-violet-500/15 via-transparent to-cyan-400/20 mix-blend-screen pointer-events-none"></div>
                     
-                    {/* Top HUD Tag */}
-                    <div className="absolute top-3 left-3 bg-[#070b14]/90 backdrop-blur-md px-3 py-1 rounded-md border border-cyan-500/30 font-mono text-[11px] text-cyan-300">
-                      ID: DMB-20040520
+                    {/* Top HUD Overlay */}
+                    <div className="absolute top-2.5 left-2.5 bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-md border border-cyan-500/30 font-mono text-[10px] text-cyan-300 flex items-center space-x-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+                      <span>HOLOGRAM PROJECTION</span>
                     </div>
 
-                    {/* Bottom Status Info */}
-                    <div className="absolute bottom-4 left-4 right-4 bg-[#070b14]/90 backdrop-blur-md p-3.5 rounded-xl border border-cyan-500/30">
+                    {/* Bottom HUD Name Plate */}
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-slate-950/90 backdrop-blur-md p-2.5 rounded-xl border border-cyan-500/30">
                       <div className="flex items-center justify-between">
                         <div>
-                          <div className="font-bold text-white text-sm">Dominic M. Blancaflor</div>
-                          <div className="text-xs text-cyan-400 font-mono">STI College Lucena</div>
+                          <div className="font-bold text-white text-xs">Dominic M. Blancaflor</div>
+                          <div className="text-[10px] text-cyan-400 font-mono">STI College Lucena</div>
                         </div>
-                        <span className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono rounded-full">
-                          ONLINE
+                        <span className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono rounded-full">
+                          ACTIVE
                         </span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Floating Tech Badge Left */}
-                <div className="absolute -left-6 top-1/4 bg-slate-900/90 backdrop-blur-md border border-cyan-500/30 rounded-xl p-3 shadow-xl hidden sm:flex items-center space-x-3 animate-float">
-                  <div className="w-9 h-9 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400">
-                    <Icons.Wrench />
-                  </div>
-                  <div className="text-xs">
-                    <div className="font-bold text-white">Diagnostics Ready</div>
-                    <div className="text-slate-400">Bug & Config Triage</div>
-                  </div>
-                </div>
+                {/* Dark Sleek Studio Desk Surface & Floor Reflection */}
+                <div className="holo-desk-surface"></div>
+                <div className="holo-desk-reflection"></div>
 
-                {/* Floating Tech Badge Right */}
-                <div className="absolute -right-6 bottom-16 bg-slate-900/90 backdrop-blur-md border border-emerald-500/30 rounded-xl p-3 shadow-xl hidden sm:flex items-center space-x-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <Icons.Code />
-                  </div>
-                  <div className="text-xs">
-                    <div className="font-bold text-white">UI Designer</div>
-                    <div className="text-slate-400">Modern HTML & CSS</div>
-                  </div>
+                {/* Interactive Emotion / Dialogue Quick Selectors */}
+                <div className="mt-8 relative z-20 flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[10px] font-mono text-slate-400 w-full text-center block mb-1">
+                    SELECT AVATAR EMOTION & DIALOGUE:
+                  </span>
+                  {[
+                    { id: 'welcoming', label: '👋 Greeting', color: 'cyan' },
+                    { id: 'diagnosing', label: '🧐 Diagnosing', color: 'sky' },
+                    { id: 'security', label: '🛡️ Security', color: 'violet' },
+                    { id: 'hardware', label: '⚙️ Hardware', color: 'emerald' },
+                    { id: 'solving', label: '💡 Quick Fix', color: 'amber' }
+                  ].map(btn => (
+                    <button
+                      key={btn.id}
+                      onClick={() => handleEmotionChange(btn.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition ${
+                        avatarEmotion === btn.id
+                          ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-slate-950 font-bold shadow-[0_0_12px_rgba(0,242,254,0.4)]'
+                          : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-700/80'
+                      }`}
+                    >
+                      {btn.label}
+                    </button>
+                  ))}
+
+                  {/* Toggle Between Illustrated Avatar & Real Photo */}
+                  <button
+                    onClick={() => setUsePhotoFallback(!usePhotoFallback)}
+                    className="mt-2 text-[10px] font-mono text-cyan-400 hover:underline flex items-center space-x-1"
+                  >
+                    <span>Switch to {usePhotoFallback ? 'Illustrated Avatar 🎨' : 'Real Photo 📷'}</span>
+                  </button>
                 </div>
 
               </div>
@@ -741,14 +919,14 @@ function App() {
 
             {/* Card 3: End-User Assistance */}
             <div className="glow-card rounded-2xl p-6 sm:p-8">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 mb-6">
-                <Icons.Terminal />
+              <div className="w-12 h-12 rounded-xl bg-violet-500/10 border border-violet-500/30 flex items-center justify-center text-violet-400 mb-6">
+                <Icons.Shield />
               </div>
               <h4 className="text-xl font-bold text-white mb-3">User-Centric IT Support</h4>
               <p className="text-slate-300 text-sm leading-relaxed mb-4">
                 Passionate about communicating complex technical concepts in plain, approachable language. Believes that patient guidance and rapid turnaround build trust with users.
               </p>
-              <ul className="text-xs font-mono text-blue-300/80 space-y-1.5">
+              <ul className="text-xs font-mono text-violet-300/80 space-y-1.5">
                 <li>+ Empathetic Tech Support & Helpdesk</li>
                 <li>+ Clear Step-by-Step Documentation</li>
                 <li>+ Rapid Issue Triage & Escalation</li>
@@ -805,10 +983,7 @@ function App() {
               ].map(tab => (
                 <button
                   key={tab.id}
-                  onClick={() => {
-                    sounds.click();
-                    setActiveSkillTab(tab.id);
-                  }}
+                  onClick={() => setActiveSkillTab(tab.id)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-mono transition ${
                     activeSkillTab === tab.id
                       ? 'bg-cyan-500 text-slate-950 font-bold shadow-[0_0_12px_rgba(0,242,254,0.4)]'
@@ -838,7 +1013,7 @@ function App() {
                 {/* Progress Bar */}
                 <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden p-[1px]">
                   <div
-                    className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-700 ease-out"
+                    className="h-full bg-gradient-to-r from-cyan-500 via-sky-400 to-violet-500 rounded-full transition-all duration-700 ease-out"
                     style={{ width: `${skill.level}%` }}
                   ></div>
                 </div>
@@ -899,10 +1074,7 @@ function App() {
             {PROFILE.troubleshootingCases.map((c) => (
               <button
                 key={c.id}
-                onClick={() => {
-                  sounds.click();
-                  setSelectedCase(c.id);
-                }}
+                onClick={() => setSelectedCase(c.id)}
                 className={`text-left p-5 rounded-xl border transition ${
                   selectedCase === c.id
                     ? 'bg-slate-900 border-cyan-400 shadow-[0_0_20px_rgba(0,242,254,0.15)] ring-1 ring-cyan-400'
@@ -1032,7 +1204,7 @@ function App() {
         </div>
       </section>
 
-      {/* --- CONTACT & GET IN TOUCH SECTION --- */}
+      {/* --- CONTACT & GET IN TOUCH SECTION (Configured for dominicblancaflor5@gmail.com) --- */}
       <section id="contact" className="py-20 bg-slate-950/70 border-t border-slate-800 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
@@ -1041,10 +1213,10 @@ function App() {
               // 05. DIRECT COMMUNICATIONS
             </h2>
             <h3 className="text-3xl sm:text-4xl font-extrabold text-white">
-              Get in Touch with Dominic
+              Send Dominic a Direct Message
             </h3>
             <p className="mt-4 text-slate-400">
-              Have an IT support requirement, web QA opportunity, or questions about my background? Feel free to reach out directly or send a message.
+              Have an IT support requirement, web QA opportunity, or technical question? All messages are routed directly to <span className="text-cyan-300 font-mono font-semibold">dominicblancaflor5@gmail.com</span>.
             </p>
           </div>
 
@@ -1053,15 +1225,46 @@ function App() {
             {/* Contact Direct Cards */}
             <div className="lg:col-span-5 space-y-4">
               
+              {/* Primary Email Card */}
+              <div className="glow-card rounded-xl p-5 flex items-center justify-between group border-cyan-500/30">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                    <Icons.Mail />
+                  </div>
+                  <div>
+                    <div className="text-xs font-mono text-cyan-400 font-semibold">PRIMARY GMAIL INBOX</div>
+                    <a href={`mailto:${PROFILE.email}`} className="text-base font-bold text-white hover:text-cyan-400 transition break-all">
+                      {PROFILE.email}
+                    </a>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <button
+                    onClick={() => copyToClipboard(PROFILE.email, 'Gmail address')}
+                    title="Copy Email Address"
+                    className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                  >
+                    <Icons.Copy />
+                  </button>
+                  <button
+                    onClick={openInGmailWeb}
+                    title="Compose in Gmail Web"
+                    className="p-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 transition text-xs font-mono"
+                  >
+                    Gmail ↗
+                  </button>
+                </div>
+              </div>
+
               {/* Phone Card */}
               <div className="glow-card rounded-xl p-5 flex items-center justify-between group">
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                     <Icons.Phone />
                   </div>
                   <div>
                     <div className="text-xs font-mono text-slate-400">PHONE & MOBILE</div>
-                    <a href={`tel:${PROFILE.phone}`} className="text-base font-bold text-white hover:text-cyan-400 transition">
+                    <a href={`tel:${PROFILE.phone}`} className="text-base font-bold text-white hover:text-emerald-400 transition">
                       {PROFILE.phone}
                     </a>
                   </div>
@@ -1075,35 +1278,12 @@ function App() {
                 </button>
               </div>
 
-              {/* Email Card */}
-              <div className="glow-card rounded-xl p-5 flex items-center justify-between group">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                    <Icons.Mail />
-                  </div>
-                  <div>
-                    <div className="text-xs font-mono text-slate-400">EMAIL ADDRESS</div>
-                    <a href={`mailto:${PROFILE.email}`} className="text-base font-bold text-white hover:text-emerald-400 transition break-all">
-                      {PROFILE.email}
-                    </a>
-                  </div>
-                </div>
-                <button
-                  onClick={() => copyToClipboard(PROFILE.email, 'Email address')}
-                  title="Copy Email Address"
-                  className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-                >
-                  <Icons.Copy />
-                </button>
-              </div>
-
               {/* Facebook Card */}
               <a
                 href={`https://www.facebook.com/search/top?q=${encodeURIComponent(PROFILE.facebook)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="glow-card rounded-xl p-5 flex items-center justify-between group block"
-                onClick={() => sounds.click()}
               >
                 <div className="flex items-center space-x-4">
                   <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold font-mono">
@@ -1127,7 +1307,6 @@ function App() {
                 target="_blank"
                 rel="noreferrer"
                 className="glow-card rounded-xl p-5 flex items-center justify-between group block"
-                onClick={() => sounds.click()}
               >
                 <div className="flex items-center space-x-4">
                   <div className="w-12 h-12 rounded-xl bg-pink-600/10 border border-pink-500/30 flex items-center justify-center text-pink-400 font-bold font-mono">
@@ -1147,84 +1326,90 @@ function App() {
 
             </div>
 
-            {/* Quick Interactive Message Form */}
+            {/* Direct Message Form to dominicblancaflor5@gmail.com */}
             <div className="lg:col-span-7">
               <div className="glow-card rounded-2xl p-6 sm:p-8">
-                <h4 className="text-xl font-bold text-white mb-2">Send Dominic a Direct Message</h4>
-                <p className="text-xs text-slate-400 mb-6 font-mono">
-                  // FAST RESPONSE TIME GUARANTEED
-                </p>
-
-                {formSent ? (
-                  <div className="p-8 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-center space-y-3">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                      <Icons.Check />
-                    </div>
-                    <div className="text-lg font-bold text-white">Message Delivered Successfully!</div>
-                    <p className="text-sm text-slate-300">
-                      Thank you for getting in touch. Dominic will review your note and respond as soon as possible.
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h4 className="text-xl font-bold text-white">Send Dominic a Direct Message</h4>
+                    <p className="text-xs text-cyan-400 font-mono mt-0.5">
+                      // RECEIVING GMAIL: dominicblancaflor5@gmail.com
                     </p>
                   </div>
-                ) : (
-                  <form onSubmit={handleFormSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">YOUR NAME</label>
-                        <input
-                          type="text"
-                          required
-                          value={contactForm.name}
-                          onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                          placeholder="e.g. Alex Santos"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">YOUR EMAIL</label>
-                        <input
-                          type="email"
-                          required
-                          value={contactForm.email}
-                          onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                          placeholder="alex@example.com"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition"
-                        />
-                      </div>
-                    </div>
+                  <span className="px-2.5 py-1 bg-cyan-950 border border-cyan-500/40 text-cyan-300 rounded-full text-[11px] font-mono">
+                    GMAIL DIRECT
+                  </span>
+                </div>
 
+                <form onSubmit={handleFormSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-mono text-slate-400 mb-1">SUBJECT / TOPIC</label>
+                      <label className="block text-xs font-mono text-slate-400 mb-1">YOUR NAME</label>
                       <input
                         type="text"
                         required
-                        value={contactForm.subject}
-                        onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                        placeholder="e.g. IT Support Opportunity / Software Troubleshooting Request"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                        placeholder="e.g. Alex Santos"
                         className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition"
                       />
                     </div>
-
                     <div>
-                      <label className="block text-xs font-mono text-slate-400 mb-1">MESSAGE</label>
-                      <textarea
-                        rows={4}
+                      <label className="block text-xs font-mono text-slate-400 mb-1">YOUR EMAIL</label>
+                      <input
+                        type="email"
                         required
-                        value={contactForm.message}
-                        onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                        placeholder="Describe your project, IT support requirement, or question..."
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition resize-none"
-                      ></textarea>
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                        placeholder="alex@example.com"
+                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition"
+                      />
                     </div>
+                  </div>
 
+                  <div>
+                    <label className="block text-xs font-mono text-slate-400 mb-1">SUBJECT / TOPIC</label>
+                    <input
+                      type="text"
+                      required
+                      value={contactForm.subject}
+                      onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                      placeholder="e.g. IT Support Inquiry / Web Testing Project"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-slate-400 mb-1">MESSAGE</label>
+                    <textarea
+                      rows={4}
+                      required
+                      value={contactForm.message}
+                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                      placeholder="Describe your issue, computer specifications, or project details..."
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 transition resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <button
                       type="submit"
-                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold transition flex items-center justify-center space-x-2 shadow-[0_0_20px_rgba(0,242,254,0.25)]"
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold transition flex items-center justify-center space-x-2 shadow-[0_0_20px_rgba(0,242,254,0.25)] text-sm"
                     >
-                      <Icons.Send />
-                      <span>Transmit Message to Dominic</span>
+                      <Icons.Mail />
+                      <span>Send to dominicblancaflor5@gmail.com</span>
                     </button>
-                  </form>
-                )}
+
+                    <button
+                      type="button"
+                      onClick={openInGmailWeb}
+                      className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:border-cyan-400 font-semibold transition flex items-center justify-center space-x-2 text-sm"
+                    >
+                      <span>Draft Directly in Gmail Web</span>
+                      <Icons.ExternalLink />
+                    </button>
+                  </div>
+                </form>
 
               </div>
             </div>
@@ -1247,70 +1432,60 @@ function App() {
           <p>© {new Date().getFullYear()} Dominic M. Blancaflor. All rights reserved.</p>
           <div className="flex justify-center space-x-4 pt-2">
             <button
-              onClick={() => {
-                sounds.click();
-                setShowPrintModal(true);
-              }}
+              onClick={() => setShowPrintModal(true)}
               className="text-cyan-400 hover:underline font-mono"
             >
               [Print / Export PDF Resume]
             </button>
             <button
-              onClick={() => {
-                sounds.click();
-                setChatOpen(true);
-              }}
-              className="text-emerald-400 hover:underline font-mono"
+              onClick={() => setChatOpen(true)}
+              className="text-violet-400 hover:underline font-mono"
             >
-              [Ask AI Assistant]
+              [Ask AI Specialist]
             </button>
           </div>
         </div>
       </footer>
 
-      {/* --- DOCKED / FLOATING INTERACTIVE AI CHATBOT --- */}
-      <div className={`fixed bottom-6 right-6 z-50 transition-all duration-300 no-print ${chatOpen ? 'w-full max-w-md' : 'w-auto'}`}>
+      {/* --- DOCKED / FLOATING INTERACTIVE EXPERT AI CHATBOT --- */}
+      <div className={`fixed bottom-6 right-6 z-50 transition-all duration-300 no-print ${chatOpen ? 'w-full max-w-lg' : 'w-auto'}`}>
         {!chatOpen ? (
           <button
-            onClick={() => {
-              sounds.pop();
-              setChatOpen(true);
-            }}
-            className="flex items-center space-x-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold shadow-[0_0_25px_rgba(0,242,254,0.45)] hover:scale-105 transition transform active:scale-95"
+            onClick={() => setChatOpen(true)}
+            className="flex items-center space-x-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-400 to-violet-600 text-slate-950 font-bold shadow-[0_0_25px_rgba(0,242,254,0.45)] hover:scale-105 transition transform active:scale-95"
           >
             <div className="relative">
               <Icons.Bot />
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
-            <span>Chat with AI</span>
+            <span>Chat with AI IT Specialist</span>
           </button>
         ) : (
-          <div className="bg-[#0b1120] border border-cyan-500/40 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col h-[560px] max-h-[85vh] backdrop-blur-2xl">
+          <div className="bg-[#0b1120] border border-cyan-500/40 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col h-[600px] max-h-[88vh] backdrop-blur-2xl">
             
             {/* Chatbot Header */}
-            <div className="px-5 py-4 bg-slate-900 border-b border-cyan-500/20 flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-slate-900 border-b border-cyan-500/20 flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
                   <Icons.Bot />
                 </div>
                 <div>
                   <div className="text-sm font-bold text-white flex items-center space-x-1.5">
-                    <span>Dominic AI Assistant</span>
+                    <span>Dominic AI • IT Diagnostic Specialist</span>
                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                   </div>
-                  <div className="text-[11px] text-cyan-400 font-mono">Trained on CS & Dominic's Background</div>
+                  <div className="text-[11px] text-cyan-400 font-mono">Hardware • OS & Software • Cybersecurity</div>
                 </div>
               </div>
 
               <div className="flex items-center space-x-1">
                 <button
                   onClick={() => {
-                    sounds.click();
                     setChatMessages([
                       {
                         id: 1,
                         sender: 'bot',
-                        text: "Conversation reset. What would you like to know about Dominic?",
+                        text: "Conversation reset. Hello! I'm ready to help you diagnose hardware issues, remove malware, or troubleshoot OS problems. What's happening with your computer?",
                         time: 'Just now'
                       }
                     ]);
@@ -1321,10 +1496,7 @@ function App() {
                   Clear
                 </button>
                 <button
-                  onClick={() => {
-                    sounds.click();
-                    setChatOpen(false);
-                  }}
+                  onClick={() => setChatOpen(false)}
                   className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
                 >
                   <Icons.Close />
@@ -1332,22 +1504,45 @@ function App() {
               </div>
             </div>
 
-            {/* Quick Prompt Chips */}
-            <div className="px-4 py-2.5 bg-slate-950/70 border-b border-slate-800/80 flex gap-2 overflow-x-auto scrollbar-none text-xs">
+            {/* Specialist Mode Tabs */}
+            <div className="px-3 py-2 bg-slate-950 border-b border-slate-800 flex items-center gap-1.5 text-xs overflow-x-auto scrollbar-none">
+              <span className="text-[10px] font-mono text-slate-500 pl-1 uppercase">MODE:</span>
               {[
-                "Who is Dominic?",
-                "What are his skills?",
-                "Where did he study?",
-                "How to contact Dominic?",
-                "Why hire Dominic?",
-                "Troubleshooting methodology"
+                { id: 'auto', label: '🤖 Auto-Detect' },
+                { id: 'support', label: '🛠️ IT Support' },
+                { id: 'security', label: '🛡️ Malware & Security' },
+                { id: 'hardware', label: '⚙️ Hardware Diagnostics' }
+              ].map(m => (
+                <button
+                  key={m.id}
+                  onClick={() => setChatMode(m.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap transition ${
+                    chatMode === m.id
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Quick Prompt Scenario Chips */}
+            <div className="px-4 py-2 bg-slate-950/70 border-b border-slate-800/80 flex gap-2 overflow-x-auto scrollbar-none text-xs">
+              {[
+                { text: "My PC is infected / suspicious pop-ups", mode: 'security' },
+                { text: "Computer turns on, but screen is black & beeping", mode: 'hardware' },
+                { text: "Windows is extremely slow and freezing", mode: 'support' },
+                { text: "Laptop fan is making loud grinding noise", mode: 'hardware' },
+                { text: "Wi-Fi says connected but no internet", mode: 'support' },
+                { text: "Who is Dominic and what are his skills?", mode: 'auto' }
               ].map((chip, cidx) => (
                 <button
                   key={cidx}
-                  onClick={() => handlePromptChipClick(chip)}
+                  onClick={() => handlePromptChipClick(chip.text, chip.mode)}
                   className="whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-800/80 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/20 transition font-mono text-[11px]"
                 >
-                  {chip}
+                  {chip.text}
                 </button>
               ))}
             </div>
@@ -1360,7 +1555,7 @@ function App() {
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
+                    className={`max-w-[90%] rounded-2xl px-4 py-3 ${
                       msg.sender === 'user'
                         ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-medium'
                         : 'bg-slate-800/90 border border-slate-700/80 text-slate-200'
@@ -1378,8 +1573,8 @@ function App() {
                 <div className="flex justify-start">
                   <div className="bg-slate-800/80 border border-slate-700 rounded-2xl px-4 py-3 flex items-center space-x-1.5 text-cyan-400">
                     <span className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce"></span>
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce [animation-delay:0.4s]"></span>
+                    <span className="w-2 h-2 rounded-full bg-violet-400 animate-bounce [animation-delay:0.2s]"></span>
+                    <span className="w-2 h-2 rounded-full bg-sky-400 animate-bounce [animation-delay:0.4s]"></span>
                   </div>
                 </div>
               )}
@@ -1392,12 +1587,12 @@ function App() {
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask about Dominic or CS concepts..."
+                placeholder="Describe your computer problem or symptom..."
                 className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
               />
               <button
                 type="submit"
-                className="p-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition flex items-center justify-center"
+                className="p-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-slate-950 font-bold transition flex items-center justify-center"
               >
                 <Icons.Send />
               </button>
@@ -1559,7 +1754,7 @@ function App() {
         </div>
       )}
 
-      {/* --- HIDDEN PRINT-ONLY RESUME CONTAINER (Directly invoked when user does Ctrl+P or window.print()) --- */}
+      {/* --- HIDDEN PRINT-ONLY RESUME CONTAINER --- */}
       <div className="hidden print-only p-8 text-black bg-white max-w-4xl mx-auto">
         <div className="border-b-2 border-black pb-4 mb-4">
           <h1 className="text-2xl font-bold uppercase">{PROFILE.name}</h1>
